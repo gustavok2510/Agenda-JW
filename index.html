@@ -47,6 +47,7 @@ h1::first-letter{text-transform:uppercase}
 <details id="admin" hidden>
 <summary>Área do administrador</summary>
 <form id="login"><input id="email" type="email" placeholder="E-mail" required><input id="senha" type="password" placeholder="Senha" required><button>Entrar</button></form>
+<button id="teste" hidden>Testar notificação</button>
 <small id="uid"></small>
 </details>
 <script>
@@ -110,7 +111,7 @@ async function ligarFirebase() {
   apagar = id => col.doc(id).delete();
   col.onSnapshot(s => { itens = s.docs.map(d => ({id: d.id, ...d.data()})); desenhar(); }, e => alert(e.message));
   auth.onAuthStateChanged(u => {
-    podeEditar = !!u; $('login').hidden = !!u;
+    podeEditar = !!u; $('login').hidden = !!u; $('teste').hidden = !u;
     $('uid').textContent = u ? 'Seu UID: ' + u.uid : '';
     desenhar();
   });
@@ -128,6 +129,14 @@ async function ligarFirebase() {
       } catch (e) { alert('Não foi possível ativar: ' + e.message); }
     };
   }
+  $('teste').onclick = async () => {
+    try {
+      if (await Notification.requestPermission() !== 'granted') return alert('Permita as notificações para testar.');
+      await navigator.serviceWorker.register('firebase-messaging-sw.js');
+      const sw = await navigator.serviceWorker.ready;
+      await sw.showNotification('Agenda JW', {body: 'Apenas testando a notificação do app', icon: 'icon.png'});
+    } catch (e) { alert('Não foi possível testar: ' + e.message); }
+  };
   $('login').onsubmit = e => { e.preventDefault(); auth.signInWithEmailAndPassword($('email').value, $('senha').value).catch(() => alert('E-mail ou senha incorretos.')); };
 }
 if (firebaseConfig.apiKey !== 'COLE_AQUI') {
