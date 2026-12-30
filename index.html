@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agenda</title>
+<style>
+:root{color-scheme:light;--roxo:#5b3c8c;--linha:#dedbe5}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:520px;padding:10px;background:#fff;color:#1f1b29;font:16px/1.4 system-ui,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between}
+h1{font-size:22px;text-transform:capitalize}
+button,input{font:inherit;padding:10px 14px;border-radius:8px;border:1px solid var(--linha);background:#fff;color:inherit}
+.grade{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.grade button{aspect-ratio:3/4;padding:4px 0;display:flex;justify-content:center}
+.grade .tem{background:var(--roxo);border-color:var(--roxo);color:#fff}
+.grade .mec{background:#d9def3;border-color:#b9c1e6;color:#1f1b29}
+.grade .tem.mec{background:linear-gradient(135deg,var(--roxo) 50%,#d9def3 50%);color:#fff;text-shadow:0 0 4px #000}
+label{display:flex;gap:6px;align-items:center;padding:6px}
+form label input{flex:none;width:20px;height:20px}
+.grade .sel{outline:3px solid #e0a526}
+li{margin:8px 0}
+li button{margin-left:8px;padding:2px 8px}
+form{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap}
+form input{flex:1;min-width:0}
+[hidden]{display:none!important}
+summary{margin-top:24px;color:#6a6478}
+</style>
+</head>
+<body>
+<header><button id="ant" aria-label="Mês anterior">‹</button><h1 id="mes"></h1><button id="prox" aria-label="Próximo mês">›</button></header>
+<div class="grade" id="grade"></div>
+<h2 id="dia"></h2>
+<ul id="lista"></ul>
+<form id="novo"><input id="texto" placeholder="Designação" required><label><input type="checkbox" id="mec">Mecânica</label><label><input type="checkbox" id="tri">Tribuna</label><button>Adicionar</button></form>
+<small id="modo">Modo de teste: nada fica salvo.</small>
+<details id="admin" hidden>
+<summary>Área do administrador</summary>
+<form id="login"><input id="email" type="email" placeholder="E-mail" required><input id="senha" type="password" placeholder="Senha" required><button>Entrar</button></form>
+<small id="uid"></small>
+</details>
+<script>
+// Configuração do projeto Firebase
+const firebaseConfig = { apiKey: "AIzaSyChkbRZZfGC7Gz0WXcYIGutv_skTaKN-g4", authDomain: "agenda-jw-b5242.firebaseapp.com", projectId: "agenda-jw-b5242", storageBucket: "agenda-jw-b5242.firebasestorage.app", messagingSenderId: "976628772872", appId: "1:976628772872:web:3c8f2b1eaf80e1e89861bd" };
+
+const $ = id => document.getElementById(id);
+const chave = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+let ref = new Date(), sel = chave(ref), itens = [], podeEditar = true, n = 0;
+let adicionar = async t => { itens.push({id: ++n, data: sel, ...t}); desenhar(); };
+let apagar = async id => { itens = itens.filter(i => i.id !== id); desenhar(); };
+
+function desenhar() {
+  const a = ref.getFullYear(), m = ref.getMonth();
+  $('mes').textContent = ref.toLocaleDateString('pt-BR', {month:'long', year:'numeric'});
+  $('grade').innerHTML = '';
+  ['D','S','T','Q','Q','S','S'].forEach(l => { const s = document.createElement('b'); s.textContent = l; $('grade').append(s); });
+  for (let i = 0; i < new Date(a,m,1).getDay(); i++) $('grade').append(document.createElement('span'));
+  for (let d = 1; d <= new Date(a,m+1,0).getDate(); d++) {
+    const k = chave(new Date(a,m,d)), b = document.createElement('button');
+    b.textContent = d;
+    const doDia = itens.filter(i => i.data === k);
+    if (doDia.some(i => i.tri !== false)) b.classList.add('tem');
+    if (doDia.some(i => i.mec)) b.classList.add('mec');
+    if (k === sel) b.classList.add('sel');
+    b.onclick = () => { sel = k; desenhar(); };
+    $('grade').append(b);
+  }
+  $('dia').textContent = 'Dia ' + sel.split('-').reverse().join('/');
+  $('lista').innerHTML = '';
+  itens.filter(i => i.data === sel).forEach(i => {
+    const li = document.createElement('li');
+    li.textContent = i.texto + ' (' + [i.mec && 'Mecânica', i.tri !== false && 'Tribuna'].filter(Boolean).join(' e ') + ')';
+    if (podeEditar) {
+      const x = document.createElement('button');
+      x.textContent = 'Apagar';
+      x.onclick = () => apagar(i.id).catch(e => alert(e.message));
+      li.append(x);
+    }
+    $('lista').append(li);
+  });
+  $('novo').hidden = !podeEditar;
+}
+
+$('ant').onclick = () => { ref = new Date(ref.getFullYear(), ref.getMonth()-1, 1); desenhar(); };
+$('prox').onclick = () => { ref = new Date(ref.getFullYear(), ref.getMonth()+1, 1); desenhar(); };
+$('novo').onsubmit = e => { e.preventDefault(); const mec = $('mec').checked, tri = $('tri').checked;
+  if (!mec && !tri) return alert('Marque Mecânica ou Tribuna.');
+  adicionar({texto: $('texto').value, mec, tri}).catch(x => alert(x.message)); e.target.reset(); };
+desenhar();
+
+async function ligarFirebase() {
+  for (const p of ['app','firestore','auth']) await new Promise((ok, erro) => {
+    const s = document.createElement('script');
+    s.src = `https://www.gstatic.com/firebasejs/10.12.2/firebase-${p}-compat.js`;
+    s.onload = ok; s.onerror = erro; document.head.append(s);
+  });
+  firebase.initializeApp(firebaseConfig);
+  const col = firebase.firestore().collection('designacoes'), auth = firebase.auth();
+  adicionar = t => col.add({data: sel, ...t});
+  apagar = id => col.doc(id).delete();
+  col.onSnapshot(s => { itens = s.docs.map(d => ({id: d.id, ...d.data()})); desenhar(); }, e => alert(e.message));
+  auth.onAuthStateChanged(u => {
+    podeEditar = !!u; $('login').hidden = !!u;
+    $('uid').textContent = u ? 'Seu UID: ' + u.uid : '';
+    desenhar();
+  });
+  $('login').onsubmit = e => { e.preventDefault(); auth.signInWithEmailAndPassword($('email').value, $('senha').value).catch(() => alert('E-mail ou senha incorretos.')); };
+}
+if (firebaseConfig.apiKey !== 'COLE_AQUI') {
+  podeEditar = false; itens = []; $('modo').hidden = true; $('admin').hidden = false; desenhar();
+  ligarFirebase().catch(() => alert('Sem conexão com o banco de dados.'));
+}
+</script>
+</body>
+</html>
