@@ -3,8 +3,8 @@ import admin from 'firebase-admin';
 admin.initializeApp({ credential: admin.credential.cert(JSON.parse(process.env.FIREBASE_KEY)) });
 const db = admin.firestore();
 
-// Data de daqui a 2 dias, no horário de Brasília (AAAA-MM-DD)
-const alvo = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(Date.now() + 2 * 864e5));
+// Data de daqui a 7 dias, no horário de Brasília (AAAA-MM-DD)
+const alvo = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(Date.now() + 7 * 864e5));
 
 const partes = (await db.collection('designacoes').where('data', '==', alvo).get()).docs.map(d => d.data());
 const tokens = (await db.collection('tokens').get()).docs.map(d => d.id);
