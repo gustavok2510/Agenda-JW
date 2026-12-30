@@ -43,6 +43,7 @@ h1::first-letter{text-transform:uppercase}
 <ul id="lista"></ul>
 <form id="novo"><input id="texto" placeholder="Designação" required><button>Adicionar</button><div class="tipos"><label><input type="checkbox" id="tri">Tribuna</label><label><input type="checkbox" id="mec">Mecânica</label></div></form>
 <small id="modo">Modo de teste: nada fica salvo.</small>
+<p><button id="avisos" hidden>Ativar notificações</button></p>
 <details id="admin" hidden>
 <summary>Área do administrador</summary>
 <form id="login"><input id="email" type="email" placeholder="E-mail" required><input id="senha" type="password" placeholder="Senha" required><button>Entrar</button></form>
@@ -113,6 +114,20 @@ async function ligarFirebase() {
     $('uid').textContent = u ? 'Seu UID: ' + u.uid : '';
     desenhar();
   });
+  if ('serviceWorker' in navigator && 'Notification' in window) {
+    await new Promise((ok, erro) => { const s = document.createElement('script'); s.src = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js'; s.onload = ok; s.onerror = erro; document.head.append(s); });
+    $('avisos').hidden = false;
+    $('avisos').onclick = async () => {
+      try {
+        if (await Notification.requestPermission() !== 'granted') return alert('Permita as notificações para receber os avisos.');
+        await navigator.serviceWorker.register('firebase-messaging-sw.js');
+        const sw = await navigator.serviceWorker.ready;
+        const token = await firebase.messaging().getToken({vapidKey: 'BMSWpl_iLjFHTQhFO0jsiSXgyw3U8Tc74D73zt3c3MIS1QSDH3rqqUrLAA3vYoq7uk3S4lV0PU4Ri58KiyQ4Sdo', serviceWorkerRegistration: sw});
+        await firebase.firestore().collection('tokens').doc(token).set({em: Date.now()});
+        $('avisos').textContent = 'Notificações ativadas';
+      } catch (e) { alert('Não foi possível ativar: ' + e.message); }
+    };
+  }
   $('login').onsubmit = e => { e.preventDefault(); auth.signInWithEmailAndPassword($('email').value, $('senha').value).catch(() => alert('E-mail ou senha incorretos.')); };
 }
 if (firebaseConfig.apiKey !== 'COLE_AQUI') {
