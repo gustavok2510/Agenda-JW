@@ -28,6 +28,12 @@ form{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap}
 form input{flex:1;min-width:0}
 [hidden]{display:none!important}
 summary{margin-top:24px;color:#6a6478}
+h1{text-transform:none}
+h1::first-letter{text-transform:uppercase}
+#novo{align-items:center;justify-content:space-between;gap:10px 4px}
+#novo #texto{flex:0 0 100%;padding:14px}
+.tipos{display:flex;gap:6px}
+#novo>button{order:1;padding:10px}
 </style>
 </head>
 <body>
@@ -35,7 +41,7 @@ summary{margin-top:24px;color:#6a6478}
 <div class="grade" id="grade"></div>
 <h2 id="dia"></h2>
 <ul id="lista"></ul>
-<form id="novo"><input id="texto" placeholder="Designação" required><label><input type="checkbox" id="mec">Mecânica</label><label><input type="checkbox" id="tri">Tribuna</label><button>Adicionar</button></form>
+<form id="novo"><input id="texto" placeholder="Designação" required><button>Adicionar</button><div class="tipos"><label><input type="checkbox" id="tri">Tribuna</label><label><input type="checkbox" id="mec">Mecânica</label></div></form>
 <small id="modo">Modo de teste: nada fica salvo.</small>
 <details id="admin" hidden>
 <summary>Área do administrador</summary>
